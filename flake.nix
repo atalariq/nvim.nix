@@ -70,6 +70,22 @@
 
       formatter = forAllSystems (system: (pkgsFor system).nixfmt);
 
+      devShells = forAllSystems (
+        system:
+        let
+          pkgs = pkgsFor system;
+        in
+        {
+          default = pkgs.mkShell {
+            packages = with pkgs; [
+              just
+              nixd
+              nixfmt
+            ];
+          };
+        }
+      );
+
       checks = forAllSystems (
         system:
         let
