@@ -16,10 +16,6 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
-    home-manager = {
-      url = "github:nix-community/home-manager/release-26.11";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     nvf = {
       url = "github:NotAShelf/nvf";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -30,7 +26,6 @@
     {
       self,
       nixpkgs,
-      home-manager,
       nvf,
     }:
     let
@@ -66,8 +61,6 @@
         };
       });
 
-      homeManagerModules.default = import ./modules/hm.nix { inherit nvf; };
-
       formatter = forAllSystems (system: (pkgsFor system).nixfmt);
 
       devShells = forAllSystems (
@@ -92,27 +85,39 @@
           pkgs = pkgsFor system;
         in
         {
-          module-eval =
-            (home-manager.lib.homeManagerConfiguration {
-              inherit pkgs;
-              modules = [
-                self.homeManagerModules.default
-                {
-                  home.username = "test";
-                  home.homeDirectory = "/home/test";
-                  home.stateVersion = "26.05";
-                  nvimNix = {
-                    enable = true;
-                    profile = "full";
-                    theme = "everforest";
-                    stacks = [
-                      "go"
-                      "python"
-                    ];
-                  };
-                }
-              ];
-            }).activationPackage;
+          # nvf builds the editor used on Nix hosts.
+          editor = self.packages.${system}.neovim-full;
+
+          # The portable profile must start headless with no plugins and no
+          # network: core options, keymaps, native LSP wiring and autocmds.
+          portable =
+            pkgs.runCommand "nvim-portable-check"
+              {
+                nativeBuildInputs = [
+                  pkgs.git
+                  pkgs.neovim
+                ];
+              }
+              ''
+                export HOME=$TMPDIR/home
+                export XDG_CONFIG_HOME=$HOME/.config
+                export XDG_DATA_HOME=$HOME/.local/share
+                export XDG_STATE_HOME=$HOME/.local/state
+                mkdir -p "$HOME"
+                NVIM_NO_PACK=1 nvim --headless                   -u ${./config/nvim}/init.lua                   --cmd "set runtimepath^=${./config/nvim}"                   '+lua assert(vim.o.shiftwidth == 2); assert(vim.o.number); assert(vim.g.mapleader == " ")'                   '+qa' 2>error.log || {
+                    cat error.log >&2
+                    exit 1
+                  }
+                touch $out
+              '';
+
+          link = pkgs.runCommand "link-tests" { nativeBuildInputs = [ pkgs.bash ]; } ''
+            cd ${self}
+            export HOME=$TMPDIR/home
+            mkdir -p "$HOME"
+            bash tests/test_link.sh
+            touch $out
+          '';
         }
       );
     };

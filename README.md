@@ -1,62 +1,98 @@
-# nvim.nix
+# nvim.fn
 
-Shared Neovim configuration built on [nvf](https://github.com/NotAShelf/nvf).
-The Home Manager module and the standalone package use the same kernel, so the
-editor you install and the editor you run cannot drift.
+Two profiles, one repository.
 
-## Use it
+- **nvf (Nix hosts).** `modules/` builds the full editor: language stacks,
+  formatters, linters, completion, Git UI and the live runtime tree. It is the
+  editor installed on the owner's machines.
+- **Portable minimal (any machine).** `config/nvim/` is a small Lua profile
+  built from Neovim's own features: native LSP, native completion, bundled
+  treesitter parsers, built-in find/grep/terminal, and `vim.pack` for the one
+  plugin that fills a real gap. No Nix, no plugin-manager framework.
+
+## Nix
 
 ```nix
 {
-  inputs.nvim-nix.url = "github:atalariq/nvim.nix";
-
-  # in a Home Manager module
-  imports = [ inputs.nvim-nix.homeManagerModules.default ];
-  nvimNix = {
-    enable = true;
-    profile = "full";
-    theme = "everforest";
-    stacks = [ "nix" "python" "go" ];
-  };
+  inputs.nvim-fn.url = "github:atalariq/nvim.fn";
+  inputs.nvim-fn.inputs.nixpkgs.follows = "nixpkgs";
 }
 ```
 
-Standalone:
+The flake exports the editor as a package; it does not export a Home Manager
+module.
 
 ```sh
-nix run github:atalariq/nvim.nix#neovim -- --version
-nix run github:atalariq/nvim.nix#neovim-full
+nix run github:atalariq/nvim.fn#neovim -- --version
+nix run github:atalariq/nvim.fn#neovim-full
 ```
 
-## Options
+| Output | Contents |
+|---|---|
+| `neovim` | the kernel without language toolchains |
+| `neovim-full` | the kernel plus LSP servers, formatters and linters |
 
-| Option | Default | Meaning |
-|---|---|---|
-| `nvimNix.enable` | `false` | Install and configure the editor |
-| `nvimNix.profile` | `"minimal"` | `minimal` or `full` (language servers and formatters) |
-| `nvimNix.nerdFont` | `false` | Use Nerd Font glyphs |
-| `nvimNix.runtime` | `null` | Override the runtime tree, for example a live checkout |
-| `nvimNix.theme` | `"everforest"` | `gruvbox`, `everforest` or `flexoki` |
-| `nvimNix.palette` | `null` | Base16 override, for example from Stylix |
-| `nvimNix.stacks` | `[]` | Language stacks for the full profile |
+The kernel lives in `modules/nvf.nix`, language stacks in `modules/langs.nix`,
+and the live data tree in `modules/runtime/`.
 
-The module keeps nvf's `programs.nvf` namespace, so another module can still add
-plugins through `programs.nvf.settings.vim.startPlugins`.
+## Portable minimal
 
-## Binary cache
+Requires Neovim 0.12 or newer.
 
-The pinned nvf and nixpkgs revisions substitute from `cache.nixos.org` and
-`nix-community.cachix.org`; add both as trusted substituters if your host does
-not already use them.
+```sh
+git clone https://github.com/atalariq/nvim.fn ~/nvim.fn
+cd ~/nvim.fn
+./scripts/link.sh --dry-run
+./scripts/link.sh
+```
+
+That links `config/nvim` to `~/.config/nvim`. Only tracked config is linked;
+plugins install into `stdpath("data")` and never into the checkout.
+
+What the profile uses without plugins:
+
+- `vim.lsp` with inline server definitions; a server starts only when its
+  binary is on `PATH`.
+- `vim.lsp.completion` for insert-mode completion.
+- Bundled treesitter parsers for lua, vim, markdown, c and query.
+- `:find`, `:grep`, `:vimgrep`, `:copen`, `:terminal`, `:mksession`.
+- Native diagnostics, inlay hints, folding and spell checking.
+
+One plugin is installed through `vim.pack`, with its revision pinned in
+`nvim-pack-lock.json`:
+
+| Plugin | Why it is not built in |
+|---|---|
+| `nvim-treesitter` | Neovim bundles a few parsers; the rest need a grammar source |
+
+Grammar builds need the `tree-sitter` CLI or a C compiler. Without either, the
+plugin is skipped and the bundled parsers still work. Built-in colorschemes are
+used (`habamax`), so there is no theme dependency.
+
+```vim
+:VimPackUpdate     " review plugin updates
+```
 
 ## Layout
 
-- `modules/nvf.nix` — behaviour: options, maps, autocmds, plugins
-- `modules/langs.nix` — language modules gated by `nvimNix.stacks`
-- `modules/plugins.nix` — plugins not packaged by nixpkgs or nvf
-- `modules/runtime-layer.nix` — the runtime tree on the runtimepath
-- `modules/runtime/` — after/ftplugin overrides, queries, snippets
-- `modules/package.nix`, `modules/hm.nix` — package and Home Manager entrypoints
+```text
+modules/              nvf kernel and runtime (Nix)
+modules/runtime/      after/ftplugin, queries, snippets (live on Nix hosts)
+config/nvim/          portable minimal profile
+config/nvim/nvim-pack-lock.json
+link-manifest.tsv     source -> $HOME map
+scripts/link.sh       symlink installer with dry-run and undo
+```
+
+## Commands
+
+```sh
+just link          # link the portable profile into $HOME
+just unlink        # remove only that link
+just test          # installer contract tests
+just check         # flake check and link tests
+just build         # build the nvf editor
+```
 
 ## License
 

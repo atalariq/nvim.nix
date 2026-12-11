@@ -1,0 +1,4 @@
+# Portable install map: source <TAB> destination (in $HOME).
+# scripts/link.sh reads this file; Hjem users declare the same destination.
+
+config/nvim	.config/nvim

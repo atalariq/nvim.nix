@@ -11,6 +11,7 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
+      - run: bash tests/test_link.sh
       - run: nix flake check --no-build
       - run: nix fmt -- --check flake.nix modules
   public:

@@ -110,6 +110,8 @@ in
   ];
 
   vim = {
+    # neovim 0.13 is not in the pinned nixpkgs yet; delete this once it is.
+    package = import ./neovim-source.nix { inherit pkgs; };
     # `vim` is a separate server editor on this machine, so the aliases stay off.
     viAlias = false;
     vimAlias = false;
