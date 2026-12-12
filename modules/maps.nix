@@ -53,13 +53,6 @@ in
       "<leader>X" =
         luaMap "function() require('quicker').toggle({ loclist = true }) end" "Toggle loclist";
       "<leader>sr" = cmd "GrugFar" "Search and replace";
-      "<leader>rr" = cmd "Review" "Review working tree";
-      "<leader>rc" = cmd "Review commits" "Review commits";
-      "<leader>rb" = cmd "Review branch" "Review branch";
-      "<leader>rn" = cmd "Review note" "Review: note here";
-      "<leader>re" = cmd "Review edit" "Review: edit comment";
-      "<leader>rd" = cmd "Review delete" "Review: delete comment";
-      "<leader>rx" = cmd "Review export" "Review: export";
       "<leader>ud" = cmd "UndotreeToggle" "Undo history";
       "<leader>ul" = luaMap ''
         function()

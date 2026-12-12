@@ -37,10 +37,6 @@ in
       dotfiles_terminal("git " .. table.concat(args.fargs, " "))
     end, { nargs = "*", desc = "Run git at the repository root" })
 
-    vim.api.nvim_create_user_command("Crit", function()
-      dotfiles_terminal("crit")
-    end, { desc = "Review the current changes with crit" })
-
     vim.api.nvim_create_user_command("FormatToggle", function()
       vim.g.nvf_format_save = not vim.g.nvf_format_save
       vim.notify("format-on-save " .. (vim.g.nvf_format_save and "enabled" or "disabled"))

@@ -2,13 +2,20 @@
 
 Two profiles, one repository.
 
-- **nvf (Nix hosts).** `modules/` builds the full editor: language stacks,
-  formatters, linters, completion, Git UI and the live runtime tree. It is the
-  editor installed on the owner's machines.
+- **nvf (Nix hosts).** `modules/` builds the full editor: language servers,
+  formatters, linters, completion, and Git UI. Its native runtime data lives
+  in `config/nvim-fn/`.
 - **Portable minimal (any machine).** `config/nvim/` is a small Lua profile
   built from Neovim's own features: native LSP, native completion, bundled
   treesitter parsers, built-in find/grep/terminal, and `vim.pack` for the one
   plugin that fills a real gap. No Nix, no plugin-manager framework.
+
+## Prerequisites
+
+- Portable profile: Neovim 0.12 or newer, plus `bash` and `git` for the
+  installer. No Nix, Python, or Node.
+- Nix profile: Nix with flakes; `nix develop` (or direnv) supplies `just` and
+  `nixfmt`.
 
 ## Nix
 
@@ -32,8 +39,8 @@ nix run github:atalariq/nvim.fn#neovim-full
 | `neovim` | the kernel without language toolchains |
 | `neovim-full` | the kernel plus LSP servers, formatters and linters |
 
-The kernel lives in `modules/nvf.nix`, language stacks in `modules/langs.nix`,
-and the live data tree in `modules/runtime/`.
+The kernel lives in `modules/nvf.nix`. The full package also imports
+`modules/langs.nix`; there is no host-selectable language stack.
 
 ## Portable minimal
 
@@ -76,8 +83,8 @@ used (`habamax`), so there is no theme dependency.
 ## Layout
 
 ```text
-modules/              nvf kernel and runtime (Nix)
-modules/runtime/      after/ftplugin, queries, snippets (live on Nix hosts)
+modules/              nvf kernel, options, commands, and mappings
+config/nvim-fn/       nvf runtime: after/ftplugin, queries, snippets
 config/nvim/          portable minimal profile
 config/nvim/nvim-pack-lock.json
 link-manifest.tsv     source -> $HOME map

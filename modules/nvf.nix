@@ -1,14 +1,5 @@
-# The single nvf configuration.
-#
-# Two consumers, one file: the Home Manager wrapper in
-# `modules/home-manager/programs/cli/neovim.nix` imports it into
-# `programs.nvf.settings`, and the standalone `package.nix` in this directory
-# passes it to `nvf.lib.neovimConfiguration`, so the editor used by
-# `nix run .#neovim` cannot drift from the installed one.
-#
-# Build-time behavior lives here and in `modules/` (options, maps, autocmds,
-# commands). The live `runtime/` tree is native Neovim data only: after/
-# overrides, queries, snippets and editor tool config.
+# Build-time editor behavior lives here and in the adjacent modules.
+# `config/nvim-fn/` holds native runtime data, not a separate init.lua.
 #
 # Curried: the outer arguments are ours (the runtime tree path and the Nerd Font
 # switch), the inner ones are supplied by nvf's module system. The kernel takes
@@ -21,7 +12,7 @@
   nerdFont ? true,
   # "full" adds language servers, formatters and linters. "minimal" keeps the
   # editor self-contained: no toolchain beyond git/rg/fd/fzf, so it runs on any
-  # host that only has Nix (`nix run github:atalariq/dotfiles#neovim`).
+  # host that only has Nix (`nix run .#neovim`).
   profile ? "full",
 }:
 { pkgs, lib, ... }:
@@ -104,9 +95,9 @@ let
 in
 {
   imports = [
-    (import ./modules/core.nix { inherit nerdFont isFull; })
-    (import ./modules/maps.nix)
-    (import ./modules/commands.nix)
+    (import ./core.nix { inherit nerdFont isFull; })
+    ./maps.nix
+    ./commands.nix
   ];
 
   vim = {
@@ -177,14 +168,6 @@ in
           extraDiagnostics.types = [ "selene" ];
           extensions.lazydev.enable = true;
         };
-        # Everything a host works in - heavy (node/tsx, python, go, rust, clang,
-        # java, kotlin, dart) and gate-only (php, vue, svelte, sql, whose
-        # runtimes stay per-project in containers or mise) - is driven by
-        # `dotfiles.programs.development.stacks` and arrives from `langs.nix`; enabling any of
-        # them here would defeat that gate.
-        #
-        # Everything below is baseline markup/config/shell tooling, useful on
-        # every host regardless of declared stacks.
         html.enable = true;
         css.enable = true;
         markdown = {

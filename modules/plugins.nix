@@ -1,8 +1,7 @@
 # Neovim plugins that are not packaged in nixpkgs or nvf. Everything here is
 # pinned with fetchFromGitHub so flake.nix stays limited to large dependencies.
 #
-# Returns both the package set (for the Home Manager wrapper's conditional
-# theme plugin) and the nvf module that installs/lazy-loads them.
+# Exposes the extra packages and the nvf module that loads them.
 {
   pkgs,
   profile ? "full",
@@ -46,22 +45,6 @@ let
     };
   };
 
-  # In-editor review annotations for agent/collaborator diffs. review.nvim
-  # exports AI-ready markdown and stores comments per repository.
-  review = pkgs.vimUtils.buildVimPlugin {
-    pname = "review.nvim";
-    version = "0-unstable-2026-11-01";
-    src = pkgs.fetchFromGitHub {
-      owner = "georgeguimaraes";
-      repo = "review.nvim";
-      rev = "0a379fae01709645956005f76c4650b7740931a3";
-      hash = "sha256-VT5bGxbeIAWROcRNwx1HGOAP/CTMrZvqb+i2mcCDX7M=";
-    };
-    dependencies = [
-      pkgs.vimPlugins.codediff-nvim
-      pkgs.vimPlugins.nui-nvim
-    ];
-  };
 in
 {
   packages = {
@@ -69,7 +52,6 @@ in
       kitehost
       mdkite
       wana
-      review
       ;
   };
 
@@ -79,37 +61,20 @@ in
       # carries no dependency list, so it stays a start plugin while mdkite
       # loads on its own command. Minimal does not carry mdkite at all.
       startPlugins = lib.optionals isFull [ kitehost ];
-      lazy.plugins =
-        lib.optionalAttrs isFull {
-          "mdkite.nvim" = {
-            package = mdkite;
-            cmd = [
-              "MdKite"
-              "MdKite start"
-            ];
-            setupModule = "mdkite";
-            setupOpts = {
-              instance_mode = "takeover";
-              port = 0;
-              open_browser = true;
-              default_theme = "dark";
-              debounce_ms = 300;
-            };
-          };
-        }
-        // {
-          "review.nvim" = {
-            package = review;
-            # lz.n has no VeryLazy event; the command is the safe load trigger.
-            cmd = [ "Review" ];
-            setupModule = "review";
-            setupOpts = {
-              codediff.readonly = true;
-              branch.base = "main";
-              export.clipboard = true;
-            };
+      lazy.plugins = lib.optionalAttrs isFull {
+        "mdkite.nvim" = {
+          package = mdkite;
+          cmd = [ "MdKite" ];
+          setupModule = "mdkite";
+          setupOpts = {
+            instance_mode = "takeover";
+            port = 0;
+            open_browser = true;
+            default_theme = "dark";
+            debounce_ms = 300;
           };
         };
+      };
     };
   };
 }
