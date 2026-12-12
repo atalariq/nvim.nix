@@ -4,12 +4,16 @@
   nixConfig = {
     extra-substituters = [
       "https://cache.nixos.org"
+      # CI builds the editor closure here, so a fresh host does not rebuild it.
+      "https://atalariq.cachix.org"
       "https://nix-community.cachix.org"
       "https://nvf.cachix.org"
       "https://cache.numtide.com"
     ];
     extra-trusted-public-keys = [
       "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+      # Public key of https://cachix.org/api/v1/cache/atalariq.
+      "atalariq.cachix.org-1:z3iXkfCPQAAy/qNwGVF7YEtQ2leRb3wyCLJ4HT6qJGE="
       "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
       # nvf publishes the framework closure; the plugins in this repo still build.
       "nvf.cachix.org-1:GMQWiUhZ6ux9D5CvFFMwnc2nFrUHTeGaXRlVBXo+naI="
